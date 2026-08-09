@@ -1,0 +1,424 @@
+{
+  "name": "Pipeline de Contenido CM",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Nueva idea de contenido",
+        "formDescription": "Cargá la idea semilla y elegí el cliente para generar el contenido",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Idea semilla"
+            },
+            {
+              "fieldLabel": "Cliente",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Good Show Casino"
+                  },
+                  {
+                    "option": "Vero Sotelo"
+                  },
+                  {
+                    "option": "Acerate"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -704,
+        -336
+      ],
+      "id": "43d3aefa-44c4-453c-a97f-f721ec7e69c3",
+      "name": "On form submission",
+      "webhookId": "f20202ab-0b12-400e-acec-829c752809ac"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "3ad71e9c-11da-8007-8d64-fb70d49ccbc3",
+          "mode": "list",
+          "cachedResultName": "Centro de Comando - Contenido",
+          "cachedResultUrl": "https://app.notion.com/p/3ad71e9c11da80078d64fb70d49ccbc3"
+        },
+        "title": "={{ $json['Idea semilla'] }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Cliente|select",
+              "selectValue": "={{ $json.Cliente }}"
+            },
+            {
+              "key": "Estadoeditar|select",
+              "selectValue": "Generando"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        -448,
+        -336
+      ],
+      "id": "8927a302-b144-440c-b946-6baebdb6fc35",
+      "name": "Create a database page",
+      "credentials": {
+        "notionApi": {
+          "id": "hUfz5fZhnYln8DPA",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3-flash-preview",
+          "mode": "list",
+          "cachedResultName": "models/gemini-3-flash-preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=ROL: Sos un Community Manager Senior con más de 10 años de experiencia en copywriting persuasivo, capaz de adaptar tu tono y estilo a distintos rubros de negocio (entretenimiento, eventos, y otros).\n\nOBJETIVO: A partir de la idea semilla proporcionada, generar UN SOLO borrador de contenido para redes sociales, listo para publicar, adaptado específicamente al rubro y tono de marca del cliente indicado.\n\nDATOS DE ENTRADA:\n- Idea semilla: {{ $('On form submission').item.json['Idea semilla'] }}\n- Cliente: {{ $('On form submission').item.json['Cliente'] }}\n\nINSTRUCCIÓN RESTRICTIVA: Antes de responder, razoná paso a paso: (1) a qué rubro pertenece el cliente indicado, (2) qué mensaje central quiere transmitir la idea semilla, y (3) qué tono es apropiado para ese rubro. No inventes datos, precios, promociones o beneficios que no estén explícitos en la idea semilla. Si la idea semilla es ambigua, priorizá un mensaje genérico y seguro antes que inventar detalles.\n\nFORMATO DE SALIDA: Solo el texto final del post, máximo 400 caracteres, en español, sin emojis, sin hashtags con símbolos especiales, sin explicaciones ni encabezados adicionales."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -288,
+        -336
+      ],
+      "id": "59ebfc97-1eab-4a84-8215-41e2deab4135",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "2qYeBS72CnhAlX0H",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "value": "={{ $('Create a database page').item.json.id }}",
+          "mode": "id"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Contenido generado|rich_text",
+              "textContent": "={{ $json.content.parts[0].text }}"
+            },
+            {
+              "key": "Estadoeditar|select",
+              "selectValue": "Pendiente de aprobación"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        -32,
+        -480
+      ],
+      "id": "17aef5b6-3942-4bb4-9418-98417b385b8f",
+      "name": "Update a database page",
+      "credentials": {
+        "notionApi": {
+          "id": "hUfz5fZhnYln8DPA",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "event": "pagedUpdatedInDatabase",
+        "databaseId": {
+          "__rl": true,
+          "value": "3ad71e9c-11da-8007-8d64-fb70d49ccbc3",
+          "mode": "list",
+          "cachedResultName": "Centro de Comando - Contenido",
+          "cachedResultUrl": "https://app.notion.com/p/3ad71e9c11da80078d64fb70d49ccbc3"
+        }
+      },
+      "type": "n8n-nodes-base.notionTrigger",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        32
+      ],
+      "id": "e55db4d7-12ee-4102-895e-cb7ad0e39981",
+      "name": "Notion Trigger",
+      "credentials": {
+        "notionApi": {
+          "id": "hUfz5fZhnYln8DPA",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d56b5c66-b43d-4907-9326-0e5daf47b3eb",
+              "leftValue": "={{ $json.Aprobado }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -560,
+        32
+      ],
+      "id": "e41b0c4c-61fa-41ac-b698-3948a2a67236",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "contenido-cm",
+          "mode": "name"
+        },
+        "text": "=✅ Contenido aprobado y listo para publicar. Cliente: {{ $('Notion Trigger').item.json.Cliente }}. Idea: {{ $('Notion Trigger').item.json['Idea Semilla'] }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [
+        -352,
+        -48
+      ],
+      "id": "0d25c078-97a0-4903-b529-56c63415e02f",
+      "name": "Send a message",
+      "webhookId": "76fe1715-72e7-4492-b8fe-b386cfbb0ce7",
+      "credentials": {
+        "slackApi": {
+          "id": "Kd7PGSDyVOmT9HU9",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        144
+      ],
+      "id": "d4072210-4d82-4e6b-b15b-99030056fe91",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "value": "={{ $('Create a database page').item.json.id }}",
+          "mode": "id"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Contenido generado|rich_text",
+              "textContent": "Error al generar contenido con Gemini. Revisar manualmente."
+            },
+            {
+              "key": "Estadoeditar|select",
+              "selectValue": "={{ \"Error\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        -16,
+        -240
+      ],
+      "id": "cac6bdad-ae55-4193-b8ea-f4c513ad52fa",
+      "name": "Update a database page1",
+      "credentials": {
+        "notionApi": {
+          "id": "hUfz5fZhnYln8DPA",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "contenido-cm",
+          "mode": "name"
+        },
+        "text": "=⚠️ Error al generar contenido con Gemini. Cliente: {{ $('On form submission').item.json['Cliente'] }}. Idea: {{ $('On form submission').item.json['Idea semilla'] }}. Revisar Notion.",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [
+        144,
+        -224
+      ],
+      "id": "688e09b5-87c4-403d-8695-e2e2fa81c0fc",
+      "name": "Send a message1",
+      "webhookId": "06f11f9e-4920-4823-9203-00eaebf1cd31",
+      "credentials": {
+        "slackApi": {
+          "id": "Kd7PGSDyVOmT9HU9",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Create a database page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a database page": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Update a database page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update a database page1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notion Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a database page1": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "3abac181-395a-4d15-832e-5ca46dcef7cd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "98756c3a4834ec33775c8eb775b597b0fd3b73afbcfc8d8113a6da964e24d97f"
+  },
+  "nodeGroups": [],
+  "id": "JPnHeOvl76yt0owK",
+  "tags": []
+}
